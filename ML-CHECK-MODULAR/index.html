@@ -1,0 +1,273 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML CHECK</title>
+
+<link rel="stylesheet" href="css/style.css"> <!-- This connects your design file.-->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script> <!-- for graphs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script> <!-- for reading CSV files -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0/dist/tf.min.js"></script> <!-- for machine learning -->
+</head>
+
+<body>
+<div class="wrapper"> <!-- centers everything -->
+<div class="dashboard"> <!-- main application container -->
+
+<!-- ──── HEADER ──── -->
+<div class="header">
+  <h1>ML CHECK</h1>
+
+</div>
+
+<!-- ──── PAGE 1 ──── -->
+<div class="page active" id="page1">
+<div class="p1-body">
+
+  <!-- LEFT -->
+  <div class="p1-left">
+    <div class="panel">
+      <div class="panel-title">Dataset Overview</div>
+      <button class="btn-navy" id="uploadBtn">Upload Dataset</button>
+      <input type="file" id="csvFile" accept=".csv">
+      <button class="btn-navy" id="analyzeBtn" disabled>Analyze Data</button>
+      <div class="stat-row"><span>Total Samples:</span><span class="v" id="sSamples">—</span></div>
+      <div class="stat-row"><span>Features:</span><span class="v" id="sFeatures">—</span></div>
+      <div class="stat-row"><span>Target Classes:</span><span class="v" id="sClasses">—</span></div>
+    </div>
+
+    <div class="panel" style="flex:1;">
+      <div class="panel-title">Data Quality Analysis</div>
+      
+      <div class="dq-grid">                                                  <!--These indicators show the health of the dataset using color-based evaluation-->
+        <div class="dq-cell dq-neutral" id="dqFI">FI</div>
+        <div class="dq-cell dq-neutral" id="dqA">A</div>
+        <div class="dq-cell dq-neutral" id="dqE2">E2</div>
+        <div class="dq-cell dq-neutral" id="dqM">M</div>
+      </div>
+
+      <!-- Overall Data Quality Score -->
+      <div id="dqScoreWrap" style="margin-top:10px; display:none;">
+        <div class="panel-title" style="font-size:11px;">Overall Quality Score</div>
+        <div class="dq-score-bar">
+          <div id="dqScoreFill" class="dq-score-fill">0%</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="p1-right">
+    <div class="top-bar">
+      <div class="panel-title">Data Quality Analysis</div>
+      <div id="dqaPlaceholder" class="placeholder-txt">Upload & Analyze a dataset</div>
+      <div class="three" id="dqaCharts" style="display:none;">
+        <div class="ch-wrap"><h4>Missing Values</h4><canvas id="cMissing"></canvas></div>
+        <div class="ch-wrap"><h4>Class Distribution</h4><canvas id="cClass"></canvas></div>    <!--proportion of different categories-->
+        <div class="ch-wrap"><h4>Data Skewness</h4><canvas id="cSkew"></canvas></div>   <!--data points are not distributed symmetrically around the mean-->
+      </div>
+    </div>
+
+    <div class="bot-row">
+      <!-- Model Performance -->
+      <div class="panel perf-wrap">
+        <div class="panel-title">Model Performance</div>
+        <div id="perfPlaceholder" class="placeholder-txt">Upload & Analyze a dataset</div>
+        <div id="perfContent" style="display:none; flex:1; display:none; flex-direction:column;">
+          <div class="perf-body">
+            <div>
+              <div class="pr"><span class="lbl">Accuracy:</span><span class="val" id="vAcc">—</span></div>
+              <div class="pr"><span class="lbl">Precision:</span><span class="val" id="vPrec">—</span></div>
+              <div class="pr"><span class="lbl">Recall:</span><span class="val" id="vRec">—</span></div>
+              <div class="pr"><span class="lbl">F1 - Score:</span><span class="val" id="vF1">—</span></div>
+            </div>
+            <div class="pie-wrap"><canvas id="cPie"></canvas></div>
+          </div>
+          <div class="cm-lbl">Confusion Matrix</div>                               <!-- predicted classes against actual target values-->
+          <div class="cm-bar">
+            <div class="cm-seg" id="segTP" style="background:#4caf50;flex:1"></div>
+            <div class="cm-seg" id="segFP" style="background:#ff9800;flex:1"></div>
+            <div class="cm-seg" id="segFN" style="background:#2196f3;flex:1"></div>
+            <div class="cm-seg" id="segTN" style="background:#9c27b0;flex:1"></div>
+          </div>
+          <!-- Regression Metrics -->
+          <div id="regressionSection" style="display:none; margin-top:8px;">
+            <div class="cm-lbl">Regression Metrics</div>
+            <div class="reg-row"><span>MAE:</span><span id="vMAE">—</span></div>
+            <div class="reg-row"><span>MSE:</span><span id="vMSE">—</span></div>
+            <div class="reg-row"><span>RMSE:</span><span id="vRMSE">—</span></div>
+            <div class="reg-row"><span>R² Score:</span><span id="vR2">—</span></div>
+          </div>
+
+          <div id="regressionChartWrap" style="margin-top:10px; display:none;">
+            <canvas id="cRegression" style="height:120px;"></canvas>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Robustness -->
+      <div class="panel robust-wrap">
+        <div class="panel-title">Robustness Testing</div>
+        <div id="robPlaceholder" class="placeholder-txt">Upload & Analyze a dataset</div>
+        <div id="robContent" style="display:none;">
+          <div class="noise-row">
+            <span>Noise Level:</span>
+            <input type="range" class="slider-track" id="noiseSlider" min="0" max="100" value="40">
+          </div>
+        </div>
+        <div class="rob-chart"><canvas id="cRobust"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div><!-- p1-body -->
+</div><!-- page1 -->
+
+<!-- ──── PAGE 2 ──── -->
+<div class="page" id="page2">
+<div class="p2-body">
+
+  <!-- LEFT -->
+  <div class="p2-left">
+    <div class="panel" style="flex:1; display:flex; flex-direction:column;">
+      <div class="panel-title">What-If Analysis</div>
+      <div class="feat-title">Feature Adjustment</div>
+
+      <div class="sl-row">
+        <span class="sl-label">Feature 1:</span>
+        <input type="range" class="slider-track" id="sl1" min="0" max="10" step="0.1" value="5">
+        <span class="sl-val" id="sv1">—</span>
+      </div>
+      <div class="sl-row">
+        <span class="sl-label">Feature 2:</span>
+        <input type="range" class="slider-track" id="sl2" min="0" max="200" step="1" value="100">
+        <span class="sl-val" id="sv2">—</span>
+      </div>
+      <div class="sl-row">
+        <span class="sl-label">Feature 3:</span>
+        <input type="range" class="slider-track" id="sl3" min="0" max="2" step="0.1" value="1">
+        <span class="sl-val" id="sv3">—</span>
+      </div>
+
+      <button class="btn-navy" id="applyBtn" disabled>Apply Changes</button>
+
+      <!-- Feature Selector Panel -->
+      <div class="feature-selector" id="featureSelector" style="display:none;">
+        <div class="feature-selector-title">
+          <span>📊 Select Features to Adjust</span>
+          <span class="feature-selector-count" id="featureCount">0/8 selected</span>
+        </div>
+        <div id="featureCheckboxList">
+          <!-- Checkboxes will be populated dynamically -->
+        </div>
+      </div>
+
+      <!-- 3×3 model behavior grid -->
+      <div style="margin-top:auto; padding-top:8px;">
+        <div class="grid-wrap">
+          <div class="dot dot-red"></div>
+          <div class="dot dot-blue"></div>
+          <div class="color-grid sq-wrap">
+            <div class="cg-cell mb-neutral" id="mbFI">FI</div>
+            <div class="cg-cell mb-neutral" id="mbS">S</div>
+            <div class="cg-cell mb-neutral" id="mbH">H</div>
+            <div class="cg-cell mb-neutral" id="mbM">M</div>
+            <div class="cg-cell mb-neutral" id="mbC">C</div>
+            <div class="cg-cell mb-neutral" id="mbM2">M</div>
+            <div class="cg-cell mb-neutral" id="mbT">T</div>
+            <div class="cg-cell mb-neutral" id="mbT2">T</div>
+            <div class="cg-cell mb-neutral" id="mbT3">T</div>
+            <div class="sq sq-red"></div>
+            <div class="sq sq-green"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="p2-right">
+    <!-- Before / +By / After -->
+    <div class="panel" style="padding:10px;">
+      <div class="ba-row">
+        <div class="ba-col">
+          <div class="panel-title">Before Adjustment</div>
+          <div class="ba-card empty" id="cardBefore">
+            <span class="ba-empty-txt">Analyze data first</span>
+          </div>
+        </div>
+        <div class="by-div">+By</div>
+        <div class="ba-col">
+          <div class="panel-title" style="text-align:center;">After Adjustment</div>
+          <div class="ba-card empty" id="cardAfter">
+            <span class="ba-empty-txt">Analyze data first</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature Stability Score -->                                           <!--measures how consistently a feature selection algorithm-->
+    <div class="panel stab-card">
+      <div class="panel-title">Feature Stability Score</div>
+      <div class="stab-chart-wrap">
+        <canvas id="cStab"></canvas>
+      </div>
+    </div>
+
+    <!-- SHAP Values - Feature Importance -->
+    <div class="panel stab-card">
+      <div class="panel-title">SHAP Values - Feature Importance</div>
+      <div class="explainer-subtitle">Shows how each feature contributes to the prediction</div>
+      <div class="stab-chart-wrap">
+        <canvas id="cSHAP"></canvas>
+      </div>
+    </div>
+
+    <!-- LIME Explanation - Local Interpretability -->
+    <div class="panel stab-card">
+      <div class="panel-title">LIME Explanation - Local Impact</div>
+      <div class="explainer-subtitle">Feature influence on current prediction</div>
+      <div class="stab-chart-wrap">
+        <canvas id="cLIME"></canvas>
+      </div>
+    </div>
+  </div>
+</div><!-- p2-body -->
+</div><!-- page2 -->
+
+<!-- ──── TABS ──── -->
+<div class="tabs">
+  <button class="tab active" onclick="switchPage(1)">📊 Overview & Analysis</button>
+  <button class="tab"        onclick="switchPage(2)">🔮 What-If Analysis</button>
+</div>
+
+</div><!-- dashboard -->
+</div><!-- wrapper -->
+<div class="toast" id="toast"></div>
+
+<!-- ═════════════════════════════════════════════════════════════════
+     JAVASCRIPT
+     ═════════════════════════════════════════════════════════════════ -->
+
+<!-- ═══ LOAD JAVASCRIPT MODULES (in order!) ═══ -->
+<script src="js/state.js"></script>       <!-- 1. Global state -->
+<script src="js/utils.js"></script>       <!-- 2. Helper functions -->
+<script src="js/charts.js"></script>      <!-- 3. Chart rendering -->
+<script src="js/page1.js"></script>       <!-- 4. Page 1 logic -->
+<script src="js/page2.js"></script>       <!-- 5. Page 2 logic -->
+<script src="js/ml.js"></script>          <!-- 6. Machine Learning (TensorFlow.js) -->
+<script src="js/app.js"></script>         <!-- 7. Main initialization -->
+
+
+<div id="graphPopup" class="popup-overlay">
+  <div class="popup-box">
+    <span id="popupClose" class="popup-close">×</span>
+    <canvas id="popupCanvas"></canvas>
+  </div>
+</div>
+
+</body>
+</html>
